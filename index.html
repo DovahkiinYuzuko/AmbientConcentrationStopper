@@ -1,0 +1,1120 @@
+﻿<!doctype html>
+<html lang="ja">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>環境集中ストッパー / Ambient Concentration Stopper (ACS)</title>
+  <style>
+    :root {
+      --color-bg: #111111;
+      --color-text: #eeeeee;
+      --color-accent: #0ea5e9;
+      --color-btn-bg: #222222;
+      --color-btn-border: #333333;
+    }
+
+    * { box-sizing: border-box; }
+
+    body {
+      margin: 0;
+      min-height: 100vh;
+      background: var(--color-bg);
+      color: var(--color-text);
+      font-family: ui-sans-serif, -apple-system, "Segoe UI", sans-serif;
+      display: grid;
+      place-items: center;
+    }
+
+    .app {
+      width: min(920px, 94vw);
+      display: grid;
+      gap: 16px;
+      padding: 22px 18px 28px;
+    }
+
+    .top {
+      text-align: center;
+      display: grid;
+      gap: 8px;
+      justify-items: center;
+    }
+
+    .brand {
+      font-size: 18px;
+      letter-spacing: 0.18em;
+      font-weight: 700;
+      color: var(--color-accent);
+      margin: 0;
+    }
+
+    .timer {
+      font-size: clamp(56px, 15vw, 132px);
+      line-height: 1;
+      margin: 0;
+      font-family: "Consolas", "SFMono-Regular", ui-monospace, monospace;
+      font-variant-numeric: tabular-nums;
+      font-weight: 700;
+    }
+
+    .controls {
+      display: grid;
+      gap: 12px;
+      justify-content: center;
+    }
+
+    .start-row {
+      display: flex;
+      gap: 10px;
+      justify-content: center;
+      flex-wrap: wrap;
+    }
+
+    button {
+      appearance: none;
+      border: 1px solid var(--color-btn-border);
+      background: var(--color-btn-bg);
+      color: var(--color-text);
+      padding: 10px 14px;
+      font-size: 15px;
+      border-radius: 10px;
+      cursor: pointer;
+      min-width: 86px;
+    }
+
+    button:hover { border-color: var(--color-accent); }
+    button:active { transform: translateY(1px); }
+
+    .primary {
+      border-color: var(--color-accent);
+      color: var(--color-accent);
+    }
+
+    .add-grid {
+      display: grid;
+      grid-template-columns: repeat(4, minmax(70px, 1fr));
+      gap: 10px;
+      width: min(620px, 100%);
+      margin: 0 auto;
+    }
+
+    .mixer {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 12px;
+    }
+
+    .card {
+      position: relative;
+      border: 1px solid var(--color-btn-border);
+      border-radius: 12px;
+      padding: 12px;
+      background: #171717;
+      display: grid;
+      gap: 8px;
+    }
+
+    .label-row {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      font-size: 14px;
+      gap: 8px;
+    }
+
+    .value {
+      color: var(--color-accent);
+      font-family: "Consolas", "SFMono-Regular", ui-monospace, monospace;
+      font-variant-numeric: tabular-nums;
+      min-width: 48px;
+      text-align: right;
+    }
+
+    .hint-wrap {
+      position: relative;
+      display: inline-flex;
+      align-items: center;
+    }
+
+    .tooltip {
+      position: absolute;
+      left: 0;
+      top: calc(100% + 8px);
+      width: min(280px, 70vw);
+      border: 1px solid var(--color-btn-border);
+      background: #151515;
+      border-radius: 8px;
+      padding: 8px 10px;
+      color: #d7d7d7;
+      font-size: 12px;
+      line-height: 1.45;
+      pointer-events: none;
+      opacity: 0;
+      transform: translateY(-4px);
+      transition: opacity 220ms ease, transform 220ms ease;
+      z-index: 5;
+    }
+
+    .hint-wrap:hover .tooltip,
+    .hint-wrap:focus-within .tooltip,
+    .hint-wrap.show-tip .tooltip {
+      opacity: 1;
+      transform: translateY(0);
+    }
+
+    .layer-label {
+      border-bottom: 1px dashed #2f2f2f;
+      cursor: help;
+      user-select: none;
+    }
+
+    input[type="range"] {
+      width: 100%;
+      accent-color: var(--color-accent);
+    }
+
+    .advanced {
+      border: 1px solid var(--color-btn-border);
+      border-radius: 12px;
+      background: #151515;
+      padding: 8px 12px;
+    }
+
+    .advanced > summary {
+      cursor: pointer;
+      color: var(--color-accent);
+      font-weight: 600;
+      list-style: none;
+      user-select: none;
+    }
+
+    .advanced > summary::-webkit-details-marker { display: none; }
+
+    .advanced-grid {
+      margin-top: 12px;
+      display: grid;
+      gap: 10px;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+    }
+
+    .advanced-item {
+      border: 1px solid var(--color-btn-border);
+      border-radius: 10px;
+      padding: 10px;
+      background: #181818;
+      display: grid;
+      gap: 6px;
+    }
+
+    .foot {
+      text-align: center;
+      font-size: 12px;
+      opacity: 0.85;
+      min-height: 1.3em;
+    }
+
+    @media (max-width: 640px) {
+      .add-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+      .mixer { grid-template-columns: 1fr; }
+      .advanced-grid { grid-template-columns: 1fr; }
+      button { min-width: 72px; }
+    }
+  </style>
+</head>
+<body>
+  <main class="app">
+    <section class="top">
+      <h1 class="brand">環境集中ストッパー / Ambient Concentration Stopper (ACS)</h1>
+      <p id="timer" class="timer">00:00</p>
+    </section>
+
+    <section class="controls">
+      <div class="start-row">
+        <button id="startBtn" class="primary">START</button>
+        <button id="pauseBtn">PAUSE</button>
+        <button id="resetBtn">RESET</button>
+      </div>
+      <div class="add-grid" id="addGrid"></div>
+    </section>
+
+    <section class="mixer" id="mixer"></section>
+
+    <details class="advanced" id="advancedPanel">
+      <summary>Advanced</summary>
+      <div class="advanced-grid" id="advancedGrid"></div>
+    </details>
+
+    <div id="status" class="foot"></div>
+  </main>
+
+  <script>
+    (() => {
+      const STORAGE_KEY = "acs-v5.6-settings";
+      const state = {
+        audioCtx: null,
+        initialized: false,
+        worker: null,
+        running: false,
+        totalSeconds: 0,
+        prevSeconds: 0,
+        fadeScheduled: false,
+        fadedOut: false,
+        layers: {},
+        sliders: {},
+        advanced: {}
+      };
+
+      const timerEl = document.getElementById("timer");
+      const statusEl = document.getElementById("status");
+      const startBtn = document.getElementById("startBtn");
+      const pauseBtn = document.getElementById("pauseBtn");
+      const resetBtn = document.getElementById("resetBtn");
+      const addGrid = document.getElementById("addGrid");
+      const mixer = document.getElementById("mixer");
+      const advancedGrid = document.getElementById("advancedGrid");
+
+      const addButtons = [
+        { label: "1s", sec: 1 },
+        { label: "10s", sec: 10 },
+        { label: "30s", sec: 30 },
+        { label: "1m", sec: 60 },
+        { label: "5m", sec: 300 },
+        { label: "10m", sec: 600 },
+        { label: "30m", sec: 1800 },
+        { label: "1h", sec: 3600 }
+      ];
+
+      const tooltips = {
+        static: "滝や嵐のような低い雑音。脳の全方位スキャンを飽和させます。",
+        equipment: "エアコンやファンの駆動音。一定の周波数が安心感を与えます。",
+        chatter: "遠くのざわめき。孤独感を消し、適度な緊張感を保ちます。",
+        bgm: "主張しない音楽。空間の奥行きを作り、意識を構造に留めます。"
+      };
+
+      const defaults = {
+        static: 0.6,
+        equipment: 0.4,
+        chatter: 0.25,
+        bgm: 0.15,
+        master: 0.85,
+        equipmentPitch: 60,
+        staticCutoff: 120,
+        chatterCutoff: 2400
+      };
+
+      const saved = loadSettings();
+
+      const layerConfig = [
+        { key: "static", label: "Static" },
+        { key: "equipment", label: "Equipment" },
+        { key: "chatter", label: "Chatter" },
+        { key: "bgm", label: "BGM" }
+      ];
+
+      addButtons.forEach((item) => {
+        const btn = document.createElement("button");
+        btn.textContent = `+${item.label}`;
+        btn.addEventListener("click", () => addSeconds(item.sec));
+        addGrid.appendChild(btn);
+      });
+
+      layerConfig.forEach((layer) => {
+        const card = document.createElement("div");
+        card.className = "card";
+
+        const row = document.createElement("div");
+        row.className = "label-row";
+
+        const hintWrap = document.createElement("span");
+        hintWrap.className = "hint-wrap";
+
+        const name = document.createElement("span");
+        name.className = "layer-label";
+        name.tabIndex = 0;
+        name.textContent = layer.label;
+
+        const tip = document.createElement("span");
+        tip.className = "tooltip";
+        tip.textContent = tooltips[layer.key];
+
+        hintWrap.appendChild(name);
+        hintWrap.appendChild(tip);
+        enableTouchTip(hintWrap);
+
+        const value = document.createElement("span");
+        value.className = "value";
+
+        const input = document.createElement("input");
+        input.type = "range";
+        input.min = "0";
+        input.max = "100";
+        input.step = "1";
+        input.value = String(Math.round(saved[layer.key] * 100));
+
+        const refresh = () => {
+          value.textContent = `${input.value}%`;
+        };
+
+        input.addEventListener("input", () => {
+          refresh();
+          persistSettings();
+          if (state.initialized) {
+            applyUserGains();
+          }
+        });
+        input.addEventListener("mouseenter", () => {
+          hintWrap.classList.add("show-tip");
+        });
+        input.addEventListener("mouseleave", () => {
+          hintWrap.classList.remove("show-tip");
+        });
+        input.addEventListener("focus", () => {
+          hintWrap.classList.add("show-tip");
+        });
+        input.addEventListener("blur", () => {
+          hintWrap.classList.remove("show-tip");
+        });
+        input.addEventListener("touchstart", () => {
+          hintWrap.classList.add("show-tip");
+          setTimeout(() => hintWrap.classList.remove("show-tip"), 1800);
+        }, { passive: true });
+
+        refresh();
+
+        state.sliders[layer.key] = input;
+        row.appendChild(hintWrap);
+        row.appendChild(value);
+        card.appendChild(row);
+        card.appendChild(input);
+        mixer.appendChild(card);
+      });
+
+      buildAdvancedControls(saved);
+
+      startBtn.addEventListener("click", async () => {
+        if (state.totalSeconds <= 0) {
+          statusEl.textContent = "時間を追加してください";
+          return;
+        }
+
+        if (!state.initialized) {
+          await initAudioAndTimer();
+        }
+
+        if (state.audioCtx.state !== "running") {
+          await state.audioCtx.resume();
+        }
+
+        workerPost({ type: "START" });
+        state.running = true;
+        statusEl.textContent = "Running";
+      });
+
+      pauseBtn.addEventListener("click", async () => {
+        if (!state.worker) return;
+        workerPost({ type: "STOP" });
+        state.running = false;
+        cancelFadeIfNeeded();
+        if (state.initialized && state.audioCtx.state === "running") {
+          await state.audioCtx.suspend();
+        }
+        statusEl.textContent = "Paused";
+      });
+
+      resetBtn.addEventListener("click", async () => {
+        if (state.worker) {
+          workerPost({ type: "RESET" });
+        }
+        state.running = false;
+        state.prevSeconds = 0;
+        state.totalSeconds = 0;
+        renderTimer(0);
+        cancelFadeIfNeeded();
+        if (state.initialized && state.audioCtx.state === "running") {
+          await state.audioCtx.suspend();
+        }
+        statusEl.textContent = "Reset";
+      });
+
+      renderTimer(0);
+
+      function loadSettings() {
+        try {
+          const raw = localStorage.getItem(STORAGE_KEY);
+          if (!raw) return { ...defaults };
+          const parsed = JSON.parse(raw);
+          return {
+            static: clamp01(parsed.static, defaults.static),
+            equipment: clamp01(parsed.equipment, defaults.equipment),
+            chatter: clamp01(parsed.chatter, defaults.chatter),
+            bgm: clamp01(parsed.bgm, defaults.bgm),
+            master: clamp01(parsed.master, defaults.master),
+            equipmentPitch: clampRange(parsed.equipmentPitch, 40, 80, defaults.equipmentPitch),
+            staticCutoff: clampRange(parsed.staticCutoff, 60, 300, defaults.staticCutoff),
+            chatterCutoff: clampRange(parsed.chatterCutoff, 800, 5000, defaults.chatterCutoff)
+          };
+        } catch {
+          return { ...defaults };
+        }
+      }
+
+      function clamp01(value, fallback) {
+        const n = Number(value);
+        return Number.isFinite(n) ? Math.min(1, Math.max(0, n)) : fallback;
+      }
+
+      function clampRange(value, min, max, fallback) {
+        const n = Number(value);
+        return Number.isFinite(n) ? Math.min(max, Math.max(min, n)) : fallback;
+      }
+
+      function getVolumeValues() {
+        return {
+          static: Number(state.sliders.static.value) / 100,
+          equipment: Number(state.sliders.equipment.value) / 100,
+          chatter: Number(state.sliders.chatter.value) / 100,
+          bgm: Number(state.sliders.bgm.value) / 100
+        };
+      }
+
+      function persistSettings() {
+        const values = {
+          ...getVolumeValues(),
+          master: Number(state.advanced.master.value) / 100,
+          equipmentPitch: Number(state.advanced.equipmentPitch.value),
+          staticCutoff: Number(state.advanced.staticCutoff.value),
+          chatterCutoff: Number(state.advanced.chatterCutoff.value)
+        };
+        localStorage.setItem(STORAGE_KEY, JSON.stringify(values));
+      }
+
+      function addSeconds(seconds) {
+        state.totalSeconds = Math.max(0, state.totalSeconds + seconds);
+        renderTimer(state.totalSeconds);
+        if (state.worker) {
+          workerPost({ type: "ADD", value: seconds });
+        }
+        if (state.running && state.totalSeconds > 3) {
+          cancelFadeIfNeeded();
+        }
+      }
+
+      function renderTimer(totalSeconds) {
+        const total = Math.max(0, Math.floor(totalSeconds));
+        const h = Math.floor(total / 3600);
+        const m = Math.floor((total % 3600) / 60);
+        const s = total % 60;
+        timerEl.textContent = h > 0
+          ? `${String(h).padStart(2, "0")}:${String(m).padStart(2, "0")}:${String(s).padStart(2, "0")}`
+          : `${String(m).padStart(2, "0")}:${String(s).padStart(2, "0")}`;
+      }
+
+      async function initAudioAndTimer() {
+        state.audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+        buildAudioGraph(state.audioCtx);
+        state.worker = createTimerWorker();
+        state.worker.onmessage = onWorkerMessage;
+        state.initialized = true;
+      }
+
+      function workerPost(msg) {
+        if (!state.worker) return;
+        state.worker.postMessage(msg);
+      }
+
+      async function onWorkerMessage(event) {
+        const data = event.data || {};
+        if (data.type !== "TICK") return;
+
+        const current = Math.max(0, Number(data.seconds) || 0);
+        state.prevSeconds = state.totalSeconds;
+        state.totalSeconds = current;
+        renderTimer(current);
+
+        if (state.running && current <= 3 && current > 0) {
+          scheduleFadeOut(current);
+        }
+
+        if (current > 3) {
+          cancelFadeIfNeeded();
+        }
+
+        if (state.running && current === 0) {
+          state.running = false;
+          statusEl.textContent = "Finished";
+          await playEndChimeAndSuspend();
+        }
+      }
+
+      function createTimerWorker() {
+        const workerSrc = `
+          let totalSeconds = 0;
+          let running = false;
+          let targetMs = 0;
+          let lastSent = -1;
+
+          function emitIfChanged(force = false) {
+            const value = Math.max(0, totalSeconds | 0);
+            if (force || value !== lastSent) {
+              lastSent = value;
+              postMessage({ type: 'TICK', seconds: value });
+            }
+          }
+
+          function syncFromClock() {
+            if (!running) return;
+            const remain = Math.max(0, targetMs - Date.now());
+            totalSeconds = Math.ceil(remain / 1000);
+            if (remain <= 0) {
+              totalSeconds = 0;
+              running = false;
+            }
+            emitIfChanged();
+          }
+
+          onmessage = (e) => {
+            const msg = e.data || {};
+            if (msg.type === 'START') {
+              if (!running && totalSeconds > 0) {
+                targetMs = Date.now() + totalSeconds * 1000;
+                running = true;
+              }
+              emitIfChanged(true);
+            }
+
+            if (msg.type === 'STOP') {
+              if (running) {
+                syncFromClock();
+                running = false;
+              }
+              emitIfChanged(true);
+            }
+
+            if (msg.type === 'RESET') {
+              running = false;
+              totalSeconds = 0;
+              targetMs = 0;
+              emitIfChanged(true);
+            }
+
+            if (msg.type === 'ADD') {
+              const delta = Math.max(0, Number(msg.value) || 0);
+              if (running) {
+                syncFromClock();
+                totalSeconds += delta;
+                targetMs = Date.now() + totalSeconds * 1000;
+              } else {
+                totalSeconds += delta;
+              }
+              emitIfChanged(true);
+            }
+          };
+
+          setInterval(syncFromClock, 150);
+        `;
+
+        const blob = new Blob([workerSrc], { type: "application/javascript" });
+        return new Worker(URL.createObjectURL(blob));
+      }
+
+      function buildAudioGraph(ctx) {
+        const master = ctx.createGain();
+        master.gain.value = Number(state.advanced.master.value) / 100;
+        master.connect(ctx.destination);
+
+        const staticLayer = createStaticLayer(ctx, master);
+        const equipmentLayer = createEquipmentLayer(ctx, master);
+        const chatterLayer = createChatterLayer(ctx, master);
+        const bgmLayer = createBgmLayer(ctx, master);
+
+        state.layers = {
+          static: staticLayer,
+          equipment: equipmentLayer,
+          chatter: chatterLayer,
+          bgm: bgmLayer,
+          master
+        };
+
+        applyAdvancedAudioParams();
+        applyUserGains();
+        startAmbientDrift(ctx);
+      }
+
+      function applyUserGains() {
+        if (!state.initialized && !state.layers.static) return;
+        const v = getVolumeValues();
+        const now = state.audioCtx.currentTime;
+
+        state.layers.static.user.gain.setTargetAtTime(v.static * 0.68, now, 0.08);
+        state.layers.equipment.user.gain.setTargetAtTime(v.equipment * 0.56, now, 0.08);
+        state.layers.chatter.user.gain.setTargetAtTime(v.chatter * 0.50, now, 0.08);
+        state.layers.bgm.user.gain.setTargetAtTime(v.bgm * 0.30, now, 0.08);
+      }
+
+      function applyAdvancedAudioParams() {
+        if (!state.initialized && !state.layers.static) return;
+        const now = state.audioCtx.currentTime;
+
+        const masterVal = Number(state.advanced.master.value) / 100;
+        state.layers.master.gain.setTargetAtTime(masterVal, now, 0.08);
+
+        const eqBase = Number(state.advanced.equipmentPitch.value);
+        state.layers.equipment.base.frequency.setTargetAtTime(eqBase, now, 0.06);
+        state.layers.equipment.h2.frequency.setTargetAtTime(eqBase * 2, now, 0.06);
+        state.layers.equipment.h3.frequency.setTargetAtTime(eqBase * 3, now, 0.06);
+        state.layers.equipment.bandpass.frequency.setTargetAtTime(eqBase, now, 0.08);
+
+        const staticCut = Number(state.advanced.staticCutoff.value);
+        state.layers.static.lowpass.frequency.setTargetAtTime(staticCut, now, 0.08);
+
+        const chatterCut = Number(state.advanced.chatterCutoff.value);
+        state.layers.chatter.color.frequency.setTargetAtTime(chatterCut, now, 0.08);
+      }
+
+      function createStaticLayer(ctx, out) {
+        const noise = createBrownNoiseSource(ctx);
+        const lowpass = ctx.createBiquadFilter();
+        lowpass.type = "lowpass";
+        lowpass.frequency.value = 120;
+        lowpass.Q.value = 0.707;
+
+        const user = ctx.createGain();
+        const drift = ctx.createGain();
+        const fade = ctx.createGain();
+        drift.gain.value = 1;
+        fade.gain.value = 1;
+
+        noise.connect(lowpass);
+        lowpass.connect(user);
+        user.connect(drift);
+        drift.connect(fade);
+        fade.connect(out);
+
+        noise.start();
+        return { user, drift, fade, lowpass };
+      }
+
+      function createEquipmentLayer(ctx, out) {
+        const mix = ctx.createGain();
+
+        const base = ctx.createOscillator();
+        base.type = "sine";
+        base.frequency.value = 60;
+        const g1 = ctx.createGain();
+        g1.gain.value = 1;
+
+        const h2 = ctx.createOscillator();
+        h2.type = "sine";
+        h2.frequency.value = 120;
+        const g2 = ctx.createGain();
+        g2.gain.value = 0.251;
+
+        const h3 = ctx.createOscillator();
+        h3.type = "sine";
+        h3.frequency.value = 180;
+        const g3 = ctx.createGain();
+        g3.gain.value = 0.251;
+
+        const lowpass = ctx.createBiquadFilter();
+        lowpass.type = "lowpass";
+        lowpass.frequency.value = 150;
+        lowpass.Q.value = 3.0;
+
+        const bandpass = ctx.createBiquadFilter();
+        bandpass.type = "bandpass";
+        bandpass.frequency.value = 60;
+        bandpass.Q.value = 1.5;
+
+        const breath = ctx.createGain();
+        breath.gain.value = 0.72;
+
+        const lfo = ctx.createOscillator();
+        lfo.type = "sine";
+        lfo.frequency.value = 0.1;
+
+        const lfoDepth = ctx.createGain();
+        lfoDepth.gain.value = 0.06;
+
+        const user = ctx.createGain();
+        const drift = ctx.createGain();
+        const fade = ctx.createGain();
+        drift.gain.value = 1;
+        fade.gain.value = 1;
+
+        base.connect(g1); g1.connect(mix);
+        h2.connect(g2); g2.connect(mix);
+        h3.connect(g3); g3.connect(mix);
+
+        mix.connect(lowpass);
+        lowpass.connect(bandpass);
+        bandpass.connect(breath);
+        breath.connect(user);
+        user.connect(drift);
+        drift.connect(fade);
+        fade.connect(out);
+
+        lfo.connect(lfoDepth);
+        lfoDepth.connect(breath.gain);
+
+        base.start();
+        h2.start();
+        h3.start();
+        lfo.start();
+
+        return { user, drift, fade, base, h2, h3, bandpass };
+      }
+
+      function createChatterLayer(ctx, out) {
+        const source = createPinkNoiseSource(ctx);
+
+        const band1 = ctx.createBiquadFilter();
+        band1.type = "bandpass";
+        band1.frequency.value = 600;
+        band1.Q.value = 1.2;
+
+        const band2 = ctx.createBiquadFilter();
+        band2.type = "bandpass";
+        band2.frequency.value = 2200;
+        band2.Q.value = 0.8;
+
+        const band3 = ctx.createBiquadFilter();
+        band3.type = "bandpass";
+        band3.frequency.value = 200;
+        band3.Q.value = 1.0;
+
+        const am1 = createRandomAM(ctx, 0.18, 0.07);
+        const am2 = createRandomAM(ctx, 0.14, 0.06);
+        const am3 = createRandomAM(ctx, 0.12, 0.05);
+
+        const sum = ctx.createGain();
+        const color = ctx.createBiquadFilter();
+        color.type = "lowpass";
+        color.frequency.value = 2400;
+        color.Q.value = 0.7;
+
+        const user = ctx.createGain();
+        const drift = ctx.createGain();
+        const fade = ctx.createGain();
+        drift.gain.value = 1;
+        fade.gain.value = 1;
+
+        source.connect(band1);
+        source.connect(band2);
+        source.connect(band3);
+
+        band1.connect(am1.gainNode);
+        band2.connect(am2.gainNode);
+        band3.connect(am3.gainNode);
+
+        am1.gainNode.connect(sum);
+        am2.gainNode.connect(sum);
+        am3.gainNode.connect(sum);
+
+        sum.connect(color);
+        color.connect(user);
+        user.connect(drift);
+        drift.connect(fade);
+        fade.connect(out);
+
+        source.start();
+
+        return { user, drift, fade, color };
+      }
+
+      function createBgmLayer(ctx, out) {
+        const chords = [
+          [130.81, 164.81, 196.00, 246.94],
+          [110.00, 130.81, 164.81, 196.00],
+          [146.83, 174.61, 220.00, 261.63],
+          [98.00, 123.47, 146.83, 185.00]
+        ];
+
+        const voiceGain = ctx.createGain();
+        voiceGain.gain.value = 0.62;
+
+        const user = ctx.createGain();
+        const drift = ctx.createGain();
+        const fade = ctx.createGain();
+        drift.gain.value = 1;
+        fade.gain.value = 1;
+
+        const oscs = [];
+        for (let i = 0; i < 4; i++) {
+          const osc = ctx.createOscillator();
+          osc.type = "sine";
+          osc.frequency.value = chords[0][i];
+          osc.connect(voiceGain);
+          osc.start();
+          oscs.push(osc);
+        }
+
+        voiceGain.connect(user);
+        user.connect(drift);
+        drift.connect(fade);
+        fade.connect(out);
+
+        let index = 0;
+        setInterval(() => {
+          if (!state.audioCtx) return;
+          index = (index + 1) % chords.length;
+          const now = ctx.currentTime;
+          const chord = chords[index];
+          for (let i = 0; i < oscs.length; i++) {
+            oscs[i].frequency.cancelScheduledValues(now);
+            oscs[i].frequency.linearRampToValueAtTime(chord[i], now + 2.0);
+          }
+        }, 16000);
+
+        return { user, drift, fade };
+      }
+
+      function createRandomAM(ctx, base, depth) {
+        const gainNode = ctx.createGain();
+        gainNode.gain.value = base;
+
+        const lfo = ctx.createOscillator();
+        lfo.type = "sine";
+        lfo.frequency.value = 0.55 + Math.random() * 1.2;
+
+        const lfoGain = ctx.createGain();
+        lfoGain.gain.value = depth;
+
+        lfo.connect(lfoGain);
+        lfoGain.connect(gainNode.gain);
+        lfo.start();
+
+        return { gainNode };
+      }
+
+      function createBrownNoiseSource(ctx) {
+        const bufferSize = 2 * ctx.sampleRate;
+        const buffer = ctx.createBuffer(1, bufferSize, ctx.sampleRate);
+        const output = buffer.getChannelData(0);
+        let lastOut = 0;
+
+        for (let i = 0; i < bufferSize; i++) {
+          const whiteNoise = Math.random() * 2 - 1;
+          lastOut = (lastOut + 0.02 * whiteNoise) / 1.02;
+          output[i] = lastOut;
+        }
+
+        const source = ctx.createBufferSource();
+        source.buffer = buffer;
+        source.loop = true;
+        return source;
+      }
+
+      function createPinkNoiseSource(ctx) {
+        const bufferSize = 2 * ctx.sampleRate;
+        const buffer = ctx.createBuffer(1, bufferSize, ctx.sampleRate);
+        const out = buffer.getChannelData(0);
+
+        let b0 = 0, b1 = 0, b2 = 0, b3 = 0, b4 = 0, b5 = 0, b6 = 0;
+
+        for (let i = 0; i < bufferSize; i++) {
+          const white = Math.random() * 2 - 1;
+          b0 = 0.99886 * b0 + white * 0.0555179;
+          b1 = 0.99332 * b1 + white * 0.0750759;
+          b2 = 0.96900 * b2 + white * 0.1538520;
+          b3 = 0.86650 * b3 + white * 0.3104856;
+          b4 = 0.55000 * b4 + white * 0.5329522;
+          b5 = -0.7616 * b5 - white * 0.0168980;
+          out[i] = (b0 + b1 + b2 + b3 + b4 + b5 + b6 + white * 0.5362) * 0.11;
+          b6 = white * 0.115926;
+        }
+
+        const source = ctx.createBufferSource();
+        source.buffer = buffer;
+        source.loop = true;
+        return source;
+      }
+
+      function startAmbientDrift(ctx) {
+        const keys = ["static", "equipment", "chatter", "bgm"];
+
+        const schedule = (key) => {
+          if (!state.layers[key]) return;
+          const waitSec = 4 + Math.random() * 4;
+          const now = ctx.currentTime;
+          const next = 1 + (Math.random() * 0.04 - 0.02);
+
+          const node = state.layers[key].drift.gain;
+          node.cancelScheduledValues(now);
+          node.setValueAtTime(node.value, now);
+          node.linearRampToValueAtTime(next, now + 2.0);
+
+          setTimeout(() => schedule(key), waitSec * 1000);
+        };
+
+        keys.forEach((key) => schedule(key));
+      }
+
+      function scheduleFadeOut(remainingSeconds) {
+        if (state.fadeScheduled || !state.initialized) return;
+        state.fadeScheduled = true;
+        state.fadedOut = true;
+
+        const now = state.audioCtx.currentTime;
+        const endAt = now + Math.max(0.5, remainingSeconds);
+
+        [state.layers.static, state.layers.equipment, state.layers.chatter, state.layers.bgm].forEach((layer) => {
+          const g = layer.fade.gain;
+          const current = Math.max(0.001, g.value);
+          g.cancelScheduledValues(now);
+          g.setValueAtTime(current, now);
+          g.exponentialRampToValueAtTime(0.001, endAt);
+        });
+      }
+
+      function cancelFadeIfNeeded() {
+        if (!state.initialized || !state.fadedOut) return;
+        const now = state.audioCtx.currentTime;
+
+        [state.layers.static, state.layers.equipment, state.layers.chatter, state.layers.bgm].forEach((layer) => {
+          const g = layer.fade.gain;
+          g.cancelScheduledValues(now);
+          g.setValueAtTime(Math.max(0.001, g.value), now);
+          g.linearRampToValueAtTime(1, now + 0.7);
+        });
+
+        state.fadeScheduled = false;
+        state.fadedOut = false;
+      }
+
+      async function playEndChimeAndSuspend() {
+        if (!state.initialized) return;
+
+        const ctx = state.audioCtx;
+        const now = ctx.currentTime + 0.02;
+
+        const osc = ctx.createOscillator();
+        const gain = ctx.createGain();
+
+        osc.type = "sine";
+        osc.frequency.setValueAtTime(880, now);
+        osc.frequency.exponentialRampToValueAtTime(660, now + 0.5);
+
+        gain.gain.setValueAtTime(0.0001, now);
+        gain.gain.exponentialRampToValueAtTime(0.10, now + 0.04);
+        gain.gain.exponentialRampToValueAtTime(0.0001, now + 0.6);
+
+        osc.connect(gain);
+        gain.connect(state.layers.master);
+
+        osc.start(now);
+        osc.stop(now + 0.65);
+
+        osc.onended = async () => {
+          osc.disconnect();
+          gain.disconnect();
+          [state.layers.static, state.layers.equipment, state.layers.chatter, state.layers.bgm].forEach((layer) => {
+            const t = ctx.currentTime;
+            layer.fade.gain.cancelScheduledValues(t);
+            layer.fade.gain.setValueAtTime(1, t);
+          });
+          state.fadeScheduled = false;
+          state.fadedOut = false;
+          if (ctx.state === "running") {
+            await ctx.suspend();
+          }
+        };
+      }
+
+      function buildAdvancedControls(savedSettings) {
+        createAdvancedSlider({
+          key: "master",
+          label: "Master",
+          min: 0,
+          max: 100,
+          step: 1,
+          initial: Math.round(savedSettings.master * 100),
+          suffix: "%"
+        });
+
+        createAdvancedSlider({
+          key: "equipmentPitch",
+          label: "Equipment Pitch",
+          min: 40,
+          max: 80,
+          step: 1,
+          initial: savedSettings.equipmentPitch,
+          suffix: "Hz"
+        });
+
+        createAdvancedSlider({
+          key: "staticCutoff",
+          label: "Static Cutoff",
+          min: 60,
+          max: 300,
+          step: 1,
+          initial: savedSettings.staticCutoff,
+          suffix: "Hz"
+        });
+
+        createAdvancedSlider({
+          key: "chatterCutoff",
+          label: "Chatter Cutoff",
+          min: 800,
+          max: 5000,
+          step: 10,
+          initial: savedSettings.chatterCutoff,
+          suffix: "Hz"
+        });
+      }
+
+      function createAdvancedSlider(config) {
+        const box = document.createElement("div");
+        box.className = "advanced-item";
+
+        const row = document.createElement("div");
+        row.className = "label-row";
+
+        const label = document.createElement("span");
+        label.textContent = config.label;
+
+        const value = document.createElement("span");
+        value.className = "value";
+
+        const input = document.createElement("input");
+        input.type = "range";
+        input.min = String(config.min);
+        input.max = String(config.max);
+        input.step = String(config.step);
+        input.value = String(config.initial);
+
+        const refresh = () => {
+          value.textContent = `${input.value}${config.suffix}`;
+        };
+
+        input.addEventListener("input", () => {
+          refresh();
+          persistSettings();
+          if (state.initialized) {
+            applyAdvancedAudioParams();
+          }
+        });
+
+        refresh();
+
+        state.advanced[config.key] = input;
+
+        row.appendChild(label);
+        row.appendChild(value);
+        box.appendChild(row);
+        box.appendChild(input);
+        advancedGrid.appendChild(box);
+      }
+
+      function enableTouchTip(element) {
+        let timeoutId = null;
+        element.addEventListener("touchstart", () => {
+          element.classList.add("show-tip");
+          if (timeoutId) clearTimeout(timeoutId);
+          timeoutId = setTimeout(() => {
+            element.classList.remove("show-tip");
+          }, 1800);
+        }, { passive: true });
+      }
+    })();
+  </script>
+</body>
+</html>
